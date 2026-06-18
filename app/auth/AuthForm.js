@@ -1,11 +1,17 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useAuth } from "../context/AuthContext";
+import { useRouter } from "next/navigation";
+
 import Link from "next/link";
 import Field from "./Field";
 import Button from "../components/Button";
 
 export default function AuthForm() {
+  const router = useRouter();
+  const { login, getMe } = useAuth();
+
   const [mode, setMode] = useState("login");
   const [errors, setErrors] = useState({ confirm: "", form: "" });
   const [name, setName] = useState("");
@@ -16,80 +22,23 @@ export default function AuthForm() {
 
   const isLogin = mode === "login";
 
-  async function sendLoginRequest() {
-    const formData = {
-      email,
-      password,
-    };
-
-    try {
-      const response = await fetch("http://localhost:5000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
-
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
-    }
-  }
-
   async function handleLogin(e) {
     e.preventDefault();
-    // TODO: store the auth token, then redirect to "/".
-
-    sendLoginRequest();
-
-    // The values you need are already in state:
+    try {
+      await login(email, password);
+      setErrors((prev) => ({ ...prev, form: "" }));
+      router.push("/");
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, form: err.message }));
+    }
     console.log("login submit", { email, password });
   }
 
-  async function sendSignupRequest() {
-    const formData = {
-      name,
-      email,
-      password,
-    };
+  // signup will call backend directly then call getMe() to populate context
 
-    try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Signed up:", data);
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
-    }
+  async function readApiError(response) {
+    const payload = await response.json().catch(() => null);
+    return payload?.message || payload?.error || payload?.detail || null;
   }
 
   async function handleSignup(e) {
@@ -105,30 +54,99 @@ export default function AuthForm() {
 
     setErrors((prev) => ({ ...prev, confirm: "" }));
 
-    // make the post request
-    sendSignupRequest();
+
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/signup`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            password,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorMessage = (await readApiError(response)) || "Signup failed";
+        throw new Error(errorMessage);
+      }
+
+      // Sign in after signup to populate user context immediately
+      await login(email, password);
+
+      setErrors((prev) => ({ ...prev, form: "" }));
+      router.push("/");
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, form: err.message || "Signup failed" }));
+    }
 
     // The values you need are already in state:
     console.log("signup submit", { name, email, password, confirm });
   }
 
   return (
-    <div className="w-full max-w-md neon-border bg-panel rounded-lg p-8">
-      <Link
-        href="/"
-        className="block text-center text-primary neon-text font-bold tracking-[0.3em] mb-1 cursor-pointer"
-      >
-        DEVFORGE
-      </Link>
+    <div className="w-full max-w-xl overflow-hidden rounded-[2rem] border border-panel-border bg-panel/95 shadow-[0_30px_120px_rgba(0,240,255,0.12)] ring-1 ring-white/5 backdrop-blur-xl">
+      <div className="border-b border-panel-border px-8 py-8 sm:px-10 sm:py-10">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.42em] text-secondary/70 mb-2">
+              access terminal
+            </p>
+            <h1 className="text-3xl sm:text-4xl font-bold text-primary leading-tight">
+              {isLogin ? "Welcome back" : "Create your handle"}
+            </h1>
+            <p className="mt-3 text-sm text-muted max-w-2xl">
+              {isLogin
+                ? "Sign in to continue to DevForge and access your projects."
+                : "Register a new account and join the underground network."
+              }
+            </p>
+          </div>
+          <Link
+            href="/"
+            className="self-start rounded-full border border-primary/30 bg-primary/5 px-4 py-2 text-xs uppercase tracking-[0.35em] text-primary transition hover:border-primary hover:bg-primary/10"
+          >
+            Back home
+          </Link>
+        </div>
+      </div>
 
-      <p className="text-center text-xs text-muted tracking-widest mb-8">
-        {"// access_terminal"}
-      </p>
+      <div className="px-8 py-8 sm:px-10 sm:py-10">
+        <div className="mb-8 flex items-center justify-center gap-3 rounded-full border border-panel-border bg-white/5 p-1">
+          <button
+            type="button"
+            onClick={() => setMode("login")}
+            className={
+              `rounded-full px-5 py-2 text-sm font-semibold transition ${
+                isLogin ? "bg-primary text-background shadow-[0_0_20px_rgba(0,240,255,0.18)]" : "text-muted hover:text-primary"
+              }`
+            }
+          >
+            Log in
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("signup")}
+            className={
+              `rounded-full px-5 py-2 text-sm font-semibold transition ${
+                !isLogin ? "bg-secondary text-background shadow-[0_0_20px_rgba(255,43,214,0.18)]" : "text-muted hover:text-secondary"
+              }`
+            }
+          >
+            Sign up
+          </button>
+        </div>
 
-      <form
-        onSubmit={isLogin ? handleLogin : handleSignup}
-        className="flex flex-col gap-4"
-      >
+        <form
+          onSubmit={isLogin ? handleLogin : handleSignup}
+          className="grid gap-5"
+        >
         {!isLogin && (
           <Field
             id="name"
@@ -183,14 +201,13 @@ export default function AuthForm() {
           <p
             role="alert"
             aria-live="polite"
-            className="text-xs text-red-400 tracking-widest"
+            className="rounded-md border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-200 tracking-widest"
           >
-            {"// "}
             {errors.form}
           </p>
         )}
 
-        <Button type="submit" variant="primary" className="mt-2 w-full">
+        <Button type="submit" variant="primary" className="w-full py-3 text-base">
           {isLogin ? "Log in" : "Register"}
         </Button>
       </form>
@@ -216,5 +233,6 @@ export default function AuthForm() {
         ← back to home
       </Link>
     </div>
+  </div>
   );
 }
