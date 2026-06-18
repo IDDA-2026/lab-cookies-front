@@ -1,4 +1,7 @@
+"use client";
+
 import Button from "./components/Button";
+import { useAuth } from "./context/AuthContext";
 
 // ── Placeholder content (static — no fetching) ─────────────────────────
 const projects = [
@@ -96,6 +99,8 @@ function TagChip({ children }) {
 
 
 export default function Home() {
+  const { user, logout } = useAuth();
+
   return (
     <div className="flex flex-col flex-1 text-foreground">
       {/* ── Top nav ─────────────────────────────────────────────── */}
@@ -103,9 +108,25 @@ export default function Home() {
         <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
           DEVFORGE
         </span>
-        <Button href="/auth" variant="outline" size="sm">
-          &gt; access_terminal
-        </Button>
+        <div className="flex items-center gap-4">
+          {user ? (
+            <>
+              <span className="text-xs text-accent uppercase tracking-widest neon-text">
+                &gt; user: {user.name}
+              </span>
+              <Button href="/dashboard" variant="outline" size="sm">
+                dashboard
+              </Button>
+              <Button onClick={logout} variant="secondary" size="sm">
+                logout
+              </Button>
+            </>
+          ) : (
+            <Button href="/auth" variant="outline" size="sm">
+              &gt; access_terminal
+            </Button>
+          )}
+        </div>
       </header>
 
       {/* ── Hero ────────────────────────────────────────────────── */}
@@ -122,9 +143,15 @@ export default function Home() {
           DevForge is the underground community for builders, breakers, and
           dreamers. Browse projects, trade snippets, and jack in.
         </p>
-        <Button href="/auth" className="mt-10">
-          Log in →
-        </Button>
+        {user ? (
+          <Button href="/dashboard" className="mt-10 shadow-[0_0_15px_rgba(0,240,255,0.25)]">
+            Enter Dashboard →
+          </Button>
+        ) : (
+          <Button href="/auth" className="mt-10">
+            Log in →
+          </Button>
+        )}
       </section>
 
       {/* ── Projects ────────────────────────────────────────────── */}
