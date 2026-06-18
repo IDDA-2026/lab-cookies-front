@@ -23,8 +23,9 @@ export default function AuthForm() {
     };
 
     try {
-      const response = await fetch("http://localhost:5000/auth/login", {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/login`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -40,8 +41,6 @@ export default function AuthForm() {
 
       const data = await response.json();
       console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
 
       setErrors((prev) => ({ ...prev, form: "" }));
     } catch (err) {
@@ -68,8 +67,9 @@ export default function AuthForm() {
     };
 
     try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/signup`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
