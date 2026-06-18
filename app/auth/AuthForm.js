@@ -1,122 +1,66 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Field from "./Field";
 import Button from "../components/Button";
+import { useAuth } from "../context/AuthContext";
 
 export default function AuthForm() {
+  const { login, signup } = useAuth();
+  const router = useRouter();
+
   const [mode, setMode] = useState("login");
   const [errors, setErrors] = useState({ confirm: "", form: "" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const confirmRef = useRef(null);
 
   const isLogin = mode === "login";
 
-  async function sendLoginRequest() {
-    const formData = {
-      email,
-      password,
-    };
-
-    try {
-      const response = await fetch("http://localhost:5000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
-
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
-    }
-  }
-
   async function handleLogin(e) {
     e.preventDefault();
-    // TODO: store the auth token, then redirect to "/".
-
-    sendLoginRequest();
-
-    // The values you need are already in state:
-    console.log("login submit", { email, password });
-  }
-
-  async function sendSignupRequest() {
-    const formData = {
-      name,
-      email,
-      password,
-    };
-
+    setSubmitting(true);
     try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Signed up:", data);
-      setErrors((prev) => ({ ...prev, form: "" }));
+      await login(email, password);
+      setErrors({ confirm: "", form: "" });
+      router.push("/");
     } catch (err) {
-      console.error("Error:", err.message);
       setErrors((prev) => ({ ...prev, form: err.message }));
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function handleSignup(e) {
     e.preventDefault();
-    // TODO: validate the fields (e.g. password === confirm),
-    // call your signup API, then log the user in / redirect to "/".
-
     if (password !== confirm) {
       setErrors((prev) => ({ ...prev, confirm: "Passwords do not match" }));
       confirmRef.current?.focus();
       return;
     }
-
     setErrors((prev) => ({ ...prev, confirm: "" }));
-
-    // make the post request
-    sendSignupRequest();
-
-    // The values you need are already in state:
-    console.log("signup submit", { name, email, password, confirm });
+    setSubmitting(true);
+    try {
+      await signup(name, email, password);
+      setErrors({ confirm: "", form: "" });
+      router.push("/");
+    } catch (err) {
+      setErrors((prev) => ({ ...prev, form: err.message }));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <div className="w-full max-w-md neon-border bg-panel rounded-lg p-8">
       <Link
         href="/"
-        className="block text-center text-primary neon-text font-bold tracking-[0.3em] mb-1 cursor-pointer"
+        className="block text-center text-primary neon-text font-bold tracking-[0.3em] mb-1 cursor-pointer glitch"
       >
         DEVFORGE
       </Link>
@@ -132,7 +76,7 @@ export default function AuthForm() {
         {!isLogin && (
           <Field
             id="name"
-            label="name"
+            label="handle"
             type="text"
             value={name}
             onChange={(e) => {
@@ -144,6 +88,7 @@ export default function AuthForm() {
         )}
 
         <Field
+          id="email"
           label="email"
           type="email"
           value={email}
@@ -190,8 +135,13 @@ export default function AuthForm() {
           </p>
         )}
 
-        <Button type="submit" variant="primary" className="mt-2 w-full">
-          {isLogin ? "Log in" : "Register"}
+        <Button
+          type="submit"
+          variant="primary"
+          className="mt-2 w-full"
+          disabled={submitting}
+        >
+          {submitting ? "..." : isLogin ? "> login" : "> register"}
         </Button>
       </form>
 
@@ -201,7 +151,7 @@ export default function AuthForm() {
           type="button"
           onClick={() => {
             setMode(isLogin ? "signup" : "login");
-            setErrors({ confirm: "" });
+            setErrors({ confirm: "", form: "" });
           }}
           className="text-primary hover:text-primary-strong underline underline-offset-4 cursor-pointer"
         >

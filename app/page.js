@@ -1,4 +1,8 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 import Button from "./components/Button";
+import { useAuth } from "./context/AuthContext";
 
 // ── Placeholder content (static — no fetching) ─────────────────────────
 const projects = [
@@ -93,9 +97,39 @@ function TagChip({ children }) {
   );
 }
 
+function NavUser() {
+  const { user, logout } = useAuth();
+  const router = useRouter();
 
+  if (!user) {
+    return (
+      <Button href="/auth" variant="outline" size="sm">
+        &gt; access_terminal
+      </Button>
+    );
+  }
+
+  async function handleLogout() {
+    await logout();
+    router.push("/auth");
+  }
+
+  return (
+    <div className="flex items-center gap-4">
+      <span className="text-xs text-muted hidden sm:block">
+        <span className="text-accent neon-text">●</span>{" "}
+        <span className="text-primary">@{user.name ?? user.email}</span>
+      </span>
+      <Button onClick={handleLogout} variant="outline" size="sm">
+        &gt; logout
+      </Button>
+    </div>
+  );
+}
 
 export default function Home() {
+  const { user } = useAuth();
+
   return (
     <div className="flex flex-col flex-1 text-foreground">
       {/* ── Top nav ─────────────────────────────────────────────── */}
@@ -103,9 +137,7 @@ export default function Home() {
         <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
           DEVFORGE
         </span>
-        <Button href="/auth" variant="outline" size="sm">
-          &gt; access_terminal
-        </Button>
+        <NavUser />
       </header>
 
       {/* ── Hero ────────────────────────────────────────────────── */}
@@ -122,9 +154,16 @@ export default function Home() {
           DevForge is the underground community for builders, breakers, and
           dreamers. Browse projects, trade snippets, and jack in.
         </p>
-        <Button href="/auth" className="mt-10">
-          Log in →
-        </Button>
+        {!user && (
+          <Button href="/auth" className="mt-10">
+            Log in →
+          </Button>
+        )}
+        {user && (
+          <p className="mt-10 text-accent neon-text text-sm tracking-widest">
+            // welcome back, @{user.name ?? user.email}
+          </p>
+        )}
       </section>
 
       {/* ── Projects ────────────────────────────────────────────── */}
@@ -138,9 +177,7 @@ export default function Home() {
               key={p.name}
               className="bg-panel border border-panel-border rounded-md p-5 hover:border-primary transition-colors group"
             >
-              <h3 className="text-primary font-bold">
-                {p.name}
-              </h3>
+              <h3 className="text-primary font-bold">{p.name}</h3>
               <p className="text-muted text-sm mt-2 min-h-[2.5rem]">
                 {p.blurb}
               </p>
@@ -173,9 +210,7 @@ export default function Home() {
                 <span className="w-2 h-2 rounded-full bg-secondary" />
                 <span className="w-2 h-2 rounded-full bg-primary" />
                 <span className="w-2 h-2 rounded-full bg-accent" />
-                <span className="ml-2 text-xs text-muted">
-                  {s.title}
-                </span>
+                <span className="ml-2 text-xs text-muted">{s.title}</span>
               </div>
               <pre className="p-4 text-xs text-accent/90 overflow-x-auto">
                 <code>{s.code}</code>
@@ -208,7 +243,9 @@ export default function Home() {
 
       {/* ── Footer ──────────────────────────────────────────────── */}
       <footer className="mt-auto px-6 sm:px-10 py-8 border-t border-primary/30 text-center text-xs text-muted">
-        <span className="text-primary neon-text tracking-[0.3em]">DEVFORGE</span>{" "}
+        <span className="text-primary neon-text tracking-[0.3em]">
+          DEVFORGE
+        </span>{" "}
         {"// © 2099 — all signals encrypted."}
       </footer>
     </div>
