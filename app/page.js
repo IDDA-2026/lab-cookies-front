@@ -1,6 +1,6 @@
 import Button from "./components/Button";
+import HomeHeader from "./components/HomeHeader";
 
-// ── Placeholder content (static — no fetching) ─────────────────────────
 const projects = [
   {
     name: "neon-orm",
@@ -25,7 +25,7 @@ const projects = [
   },
   {
     name: "voidpack",
-    blurb: "Bundler built on the void — instant cold starts.",
+    blurb: "Bundler built on the void - instant cold starts.",
     tags: ["tooling", "wasm"],
     stars: 1502,
     forks: 88,
@@ -93,22 +93,11 @@ function TagChip({ children }) {
   );
 }
 
-
-
 export default function Home() {
   return (
     <div className="flex flex-col flex-1 text-foreground">
-      {/* ── Top nav ─────────────────────────────────────────────── */}
-      <header className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-panel-border">
-        <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
-          DEVFORGE
-        </span>
-        <Button href="/auth" variant="outline" size="sm">
-          &gt; access_terminal
-        </Button>
-      </header>
+      <HomeHeader />
 
-      {/* ── Hero ────────────────────────────────────────────────── */}
       <section className="scanlines px-6 sm:px-10 py-20 sm:py-28 text-center border-b border-panel-border">
         <p className="text-secondary text-xs uppercase tracking-[0.4em] mb-4">
           {"// dev grid online"}
@@ -123,11 +112,10 @@ export default function Home() {
           dreamers. Browse projects, trade snippets, and jack in.
         </p>
         <Button href="/auth" className="mt-10">
-          Log in →
+          Log in -&gt;
         </Button>
       </section>
 
-      {/* ── Projects ────────────────────────────────────────────── */}
       <section className="px-6 sm:px-10 py-16">
         <h2 className="text-primary neon-text uppercase tracking-[0.3em] text-sm mb-8">
           ## trending_repos
@@ -138,9 +126,7 @@ export default function Home() {
               key={p.name}
               className="bg-panel border border-panel-border rounded-md p-5 hover:border-primary transition-colors group"
             >
-              <h3 className="text-primary font-bold">
-                {p.name}
-              </h3>
+              <h3 className="text-primary font-bold">{p.name}</h3>
               <p className="text-muted text-sm mt-2 min-h-[2.5rem]">
                 {p.blurb}
               </p>
@@ -150,15 +136,14 @@ export default function Home() {
                 ))}
               </div>
               <div className="flex gap-5 mt-4 text-xs text-muted">
-                <span>★ {p.stars.toLocaleString()}</span>
-                <span>⑂ {p.forks}</span>
+                <span>* {p.stars.toLocaleString()}</span>
+                <span>forks {p.forks}</span>
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      {/* ── Snippets ────────────────────────────────────────────── */}
       <section className="px-6 sm:px-10 py-16 border-t border-panel-border">
         <h2 className="text-primary neon-text uppercase tracking-[0.3em] text-sm mb-8">
           ## snippet_vault
@@ -173,9 +158,7 @@ export default function Home() {
                 <span className="w-2 h-2 rounded-full bg-secondary" />
                 <span className="w-2 h-2 rounded-full bg-primary" />
                 <span className="w-2 h-2 rounded-full bg-accent" />
-                <span className="ml-2 text-xs text-muted">
-                  {s.title}
-                </span>
+                <span className="ml-2 text-xs text-muted">{s.title}</span>
               </div>
               <pre className="p-4 text-xs text-accent/90 overflow-x-auto">
                 <code>{s.code}</code>
@@ -185,7 +168,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Online members ──────────────────────────────────────── */}
       <section className="px-6 sm:px-10 py-16 border-t border-panel-border">
         <h2 className="text-primary neon-text uppercase tracking-[0.3em] text-sm mb-8">
           ## online_now
@@ -206,10 +188,9 @@ export default function Home() {
         </ul>
       </section>
 
-      {/* ── Footer ──────────────────────────────────────────────── */}
       <footer className="mt-auto px-6 sm:px-10 py-8 border-t border-primary/30 text-center text-xs text-muted">
         <span className="text-primary neon-text tracking-[0.3em]">DEVFORGE</span>{" "}
-        {"// © 2099 — all signals encrypted."}
+        {"// (c) 2099 - all signals encrypted."}
       </footer>
     </div>
   );
