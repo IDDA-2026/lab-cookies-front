@@ -24,8 +24,18 @@ export function AuthProvider({ children }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
-    if (!res.ok) throw new Error("Invalid credentials");
-    setUser(await res.json()); 
+
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      const message =
+        payload?.message || payload?.error || payload?.detail || "Invalid credentials";
+      throw new Error(message);
+    }
+
+    if (payload) {
+      setUser(payload);
+    }
+    return payload;
   }
 
   async function logout() {
@@ -40,10 +50,16 @@ export function AuthProvider({ children }) {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/me`, {
         credentials: "include", // the cookie rides along automatically
     });
-  return res.json();
+    if (!res.ok) {
+      setUser(null);
+      return null;
+    }
+    const data = await res.json();
+    setUser(data);
+    return data;
 }
 
-  const value = { user, isAuthenticated: !!user, loading, login, logout }; 
+  const value = { user, isAuthenticated: !!user, loading, login, logout, getMe }; 
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
