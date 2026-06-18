@@ -1,6 +1,7 @@
-import Button from "./components/Button";
+"use client";
 
-// ── Placeholder content (static — no fetching) ─────────────────────────
+import { useEffect, useState } from "react";
+
 const projects = [
   {
     name: "neon-orm",
@@ -93,23 +94,155 @@ function TagChip({ children }) {
   );
 }
 
-
-
 export default function Home() {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [showTerminal, setShowTerminal] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    setMounted(true);
+    const session = localStorage.getItem("isLoggedIn");
+    if (session === "true") {
+      setIsLoggedIn(true);
+      const storedEmail = localStorage.getItem("operatorEmail");
+      if (storedEmail) setEmail(storedEmail);
+    }
+  }, []);
+
+  const handleOpenTerminal = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowTerminal(true);
+  };
+
+  const handleCloseTerminal = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowTerminal(false);
+    setError("");
+  };
+
+  const handleSubmitLogin = (e) => {
+    e.preventDefault();
+    if (!email || !password) {
+      setError("SYSTEM ERROR: REQUESTED FIELDS VACANT");
+      return;
+    }
+    localStorage.setItem("isLoggedIn", "true");
+    localStorage.setItem("operatorEmail", email);
+    setIsLoggedIn(true);
+    setShowTerminal(false);
+    setError("");
+  };
+
+  const handleLogout = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    localStorage.removeItem("isLoggedIn");
+    localStorage.removeItem("operatorEmail");
+    setIsLoggedIn(false);
+    setEmail("");
+    setPassword("");
+  };
+
   return (
-    <div className="flex flex-col flex-1 text-foreground">
+    <div className="flex flex-col flex-1 text-foreground relative z-10">
+      {/* ── Credential Overlay Terminal ──────────────────────── */}
+      {showTerminal && (
+        <div 
+          style={{ backgroundColor: "rgba(5, 5, 5, 0.95)" }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm"
+        >
+          <form 
+            onSubmit={handleSubmitLogin} 
+            style={{ borderColor: "#0400D5", boxShadow: "0 0 25px #0400D5" }}
+            className="bg-[#0c0c0c] border-2 p-8 w-full max-w-[360px] flex flex-col gap-5 font-mono relative"
+          >
+            <button
+              type="button"
+              onClick={handleCloseTerminal}
+              className="absolute top-3 right-4 text-muted hover:text-primary transition-colors text-sm cursor-pointer"
+            >
+              [X]
+            </button>
+
+            <div className="text-center mb-2">
+              <h2 className="text-primary font-bold tracking-[0.2em] text-xl">DEVFORGE_v4.1</h2>
+              <span className="text-[10px] text-zinc-600 block mt-1">SECURE CONNECTION PROTOCOL</span>
+            </div>
+
+            {error && (
+              <div className="border border-red-500 text-red-500 p-2 text-xs bg-red-500/10 font-mono">
+                {error}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-primary text-[11px] font-bold tracking-wider">IDENTIFIER</label>
+              <input
+                type="email"
+                placeholder="Enter email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="bg-[#111] border border-zinc-800 p-3 text-white text-sm font-mono outline-none focus:border-primary transition-colors rounded-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-primary text-[11px] font-bold tracking-wider">CREDENTIAL</label>
+              <input
+                type="password"
+                placeholder="Enter password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="bg-[#111] border border-zinc-800 p-3 text-white text-sm font-mono outline-none focus:border-primary transition-colors rounded-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="bg-primary text-background p-3.5 font-bold uppercase tracking-widest text-xs mt-2 hover:opacity-90 transition-opacity cursor-pointer shadow-[0_0_10px_rgba(4,0,213,0.4)]"
+            >
+              INITIALIZE_LOGIN
+            </button>
+          </form>
+        </div>
+      )}
+
       {/* ── Top nav ─────────────────────────────────────────────── */}
-      <header className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-panel-border">
+      <header className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-panel-border relative z-30">
         <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
           DEVFORGE
         </span>
-        <Button href="/auth" variant="outline" size="sm">
-          &gt; access_terminal
-        </Button>
+        {isLoggedIn ? (
+          <div className="flex items-center gap-4">
+            <span className="text-xs font-mono text-accent">@{email.split("@")[0] || "operator_active"}</span>
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{ pointerEvents: "auto" }}
+              className="relative z-40 text-xs uppercase tracking-wider text-secondary border border-secondary/80 px-3 py-1.5 rounded-sm bg-transparent hover:bg-secondary/10 transition-colors cursor-pointer block"
+            >
+              disconnect
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleOpenTerminal}
+            style={{ pointerEvents: "auto" }}
+            className="relative z-40 text-xs uppercase tracking-wider text-primary border border-primary/80 px-3 py-1.5 rounded-sm bg-transparent hover:bg-primary/10 transition-colors cursor-pointer block"
+          >
+            &gt; access_terminal
+          </button>
+        )}
       </header>
 
       {/* ── Hero ────────────────────────────────────────────────── */}
-      <section className="scanlines px-6 sm:px-10 py-20 sm:py-28 text-center border-b border-panel-border">
+      <section className="scanlines px-6 sm:px-10 py-20 sm:py-28 text-center border-b border-panel-border relative z-20">
         <p className="text-secondary text-xs uppercase tracking-[0.4em] mb-4">
           {"// dev grid online"}
         </p>
@@ -122,13 +255,20 @@ export default function Home() {
           DevForge is the underground community for builders, breakers, and
           dreamers. Browse projects, trade snippets, and jack in.
         </p>
-        <Button href="/auth" className="mt-10">
-          Log in →
-        </Button>
+        {!isLoggedIn && (
+          <button
+            type="button"
+            onClick={handleOpenTerminal}
+            style={{ pointerEvents: "auto" }}
+            className="relative z-40 mt-10 px-6 py-3 bg-primary text-background font-bold uppercase tracking-widest text-sm rounded-sm shadow-[0_0_15px_rgba(4,0,213,0.5)] hover:opacity-90 transition-opacity cursor-pointer inline-block"
+          >
+            Log in →
+          </button>
+        )}
       </section>
 
       {/* ── Projects ────────────────────────────────────────────── */}
-      <section className="px-6 sm:px-10 py-16">
+      <section className="px-6 sm:px-10 py-16 relative z-10">
         <h2 className="text-primary neon-text uppercase tracking-[0.3em] text-sm mb-8">
           ## trending_repos
         </h2>
@@ -150,7 +290,7 @@ export default function Home() {
                 ))}
               </div>
               <div className="flex gap-5 mt-4 text-xs text-muted">
-                <span>★ {p.stars.toLocaleString()}</span>
+                <span>★ {mounted ? p.stars.toLocaleString() : p.stars}</span>
                 <span>⑂ {p.forks}</span>
               </div>
             </article>
@@ -159,7 +299,7 @@ export default function Home() {
       </section>
 
       {/* ── Snippets ────────────────────────────────────────────── */}
-      <section className="px-6 sm:px-10 py-16 border-t border-panel-border">
+      <section className="px-6 sm:px-10 py-16 border-t border-panel-border relative z-10">
         <h2 className="text-primary neon-text uppercase tracking-[0.3em] text-sm mb-8">
           ## snippet_vault
         </h2>
@@ -186,7 +326,7 @@ export default function Home() {
       </section>
 
       {/* ── Online members ──────────────────────────────────────── */}
-      <section className="px-6 sm:px-10 py-16 border-t border-panel-border">
+      <section className="px-6 sm:px-10 py-16 border-t border-panel-border relative z-10">
         <h2 className="text-primary neon-text uppercase tracking-[0.3em] text-sm mb-8">
           ## online_now
         </h2>
@@ -207,7 +347,7 @@ export default function Home() {
       </section>
 
       {/* ── Footer ──────────────────────────────────────────────── */}
-      <footer className="mt-auto px-6 sm:px-10 py-8 border-t border-primary/30 text-center text-xs text-muted">
+      <footer className="mt-auto px-6 sm:px-10 py-8 border-t border-primary/30 text-center text-xs text-muted relative z-10">
         <span className="text-primary neon-text tracking-[0.3em]">DEVFORGE</span>{" "}
         {"// © 2099 — all signals encrypted."}
       </footer>
