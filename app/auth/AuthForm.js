@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import Field from "./Field";
 import Button from "../components/Button";
+import { useAuth } from "../context/AuthContext";
 
 export default function AuthForm() {
   const [mode, setMode] = useState("login");
@@ -13,9 +14,10 @@ export default function AuthForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const confirmRef = useRef(null);
+  const { fetchCurrentUser } = useAuth();
 
   const isLogin = mode === "login";
-
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
   async function sendLoginRequest() {
     const formData = {
       email,
@@ -23,11 +25,12 @@ export default function AuthForm() {
     };
 
     try {
-      const response = await fetch("http://localhost:5000/auth/login", {
+      const response = await fetch(`${API_URL}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(formData),
       });
 
@@ -38,15 +41,18 @@ export default function AuthForm() {
         throw new Error(jsonResponse.message);
       }
 
-      const data = await response.json();
-      console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
+      const currentUser = await fetchCurrentUser();
+
+      if (!currentUser) {
+        throw new Error("Login succeeded, but user could not be loaded");
+      }
+
+      console.log("Current user:", currentUser);
 
       setErrors((prev) => ({ ...prev, form: "" }));
     } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
+      const message = err.message || "Request failed";
+      setErrors((prev) => ({ ...prev, form: message }));
     }
   }
 
@@ -68,11 +74,12 @@ export default function AuthForm() {
     };
 
     try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
+      const response = await fetch(`${API_URL}/signup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "include",
         body: JSON.stringify(formData),
       });
 
@@ -83,12 +90,18 @@ export default function AuthForm() {
         throw new Error(jsonResponse.message);
       }
 
-      const data = await response.json();
-      console.log("Signed up:", data);
+      const currentUser = await fetchCurrentUser();
+
+      if (!currentUser) {
+        throw new Error("Signup succeeded, but user could not be loaded");
+      }
+
+      console.log("Current user:", currentUser);
+
       setErrors((prev) => ({ ...prev, form: "" }));
     } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
+      const message = err.message || "Request failed";
+      setErrors((prev) => ({ ...prev, form: message }));
     }
   }
 
