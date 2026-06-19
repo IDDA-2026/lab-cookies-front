@@ -1,49 +1,16 @@
+"use client";
+
 import Button from "./components/Button";
+import { useAuth } from "./context/AuthContext";
 
 // ── Placeholder content (static — no fetching) ─────────────────────────
 const projects = [
-  {
-    name: "neon-orm",
-    blurb: "Type-safe ORM that compiles straight to the metal.",
-    tags: ["rust", "db"],
-    stars: 2841,
-    forks: 193,
-  },
-  {
-    name: "ghostkit",
-    blurb: "Zero-config component library for dark-mode UIs.",
-    tags: ["react", "ui"],
-    stars: 5120,
-    forks: 412,
-  },
-  {
-    name: "synapse-cli",
-    blurb: "AI pair-programmer that lives in your terminal.",
-    tags: ["ai", "cli"],
-    stars: 8930,
-    forks: 766,
-  },
-  {
-    name: "voidpack",
-    blurb: "Bundler built on the void — instant cold starts.",
-    tags: ["tooling", "wasm"],
-    stars: 1502,
-    forks: 88,
-  },
-  {
-    name: "chrome-veins",
-    blurb: "Animated SVG engine for cyberpunk dashboards.",
-    tags: ["svg", "anim"],
-    stars: 977,
-    forks: 54,
-  },
-  {
-    name: "deadlock",
-    blurb: "Distributed lock manager with zero deadlocks. Really.",
-    tags: ["go", "infra"],
-    stars: 3344,
-    forks: 220,
-  },
+  { name: "neon-orm", blurb: "Type-safe ORM that compiles straight to the metal.", tags: ["rust", "db"], stars: 2841, forks: 193 },
+  { name: "ghostkit", blurb: "Zero-config component library for dark-mode UIs.", tags: ["react", "ui"], stars: 5120, forks: 412 },
+  { name: "synapse-cli", blurb: "AI pair-programmer that lives in your terminal.", tags: ["ai", "cli"], stars: 8930, forks: 766 },
+  { name: "voidpack", blurb: "Bundler built on the void — instant cold starts.", tags: ["tooling", "wasm"], stars: 1502, forks: 88 },
+  { name: "chrome-veins", blurb: "Animated SVG engine for cyberpunk dashboards.", tags: ["svg", "anim"], stars: 977, forks: 54 },
+  { name: "deadlock", blurb: "Distributed lock manager with zero deadlocks. Really.", tags: ["go", "infra"], stars: 3344, forks: 220 },
 ];
 
 const snippets = [
@@ -60,9 +27,8 @@ const snippets = [
   {
     title: "neon.css",
     code: `.glow {
-  color: #00f0ff;
-  text-shadow: 0 0 8px #00f0ff,
-               0 0 24px #00f0ff;
+  color: #ffffff;
+  text-shadow: none;
 }`,
   },
   {
@@ -93,20 +59,49 @@ function TagChip({ children }) {
   );
 }
 
+// Bonus: Navbar shows logged-in user handle + PROFILE + DISCONNECT
+function Navbar() {
+  const { user, logout, loading } = useAuth();
 
-
-export default function Home() {
   return (
-    <div className="flex flex-col flex-1 text-foreground">
-      {/* ── Top nav ─────────────────────────────────────────────── */}
-      <header className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-panel-border">
-        <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
-          DEVFORGE
-        </span>
+    <header className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-panel-border">
+      <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
+        DEVFORGE
+      </span>
+
+      {loading ? (
+        <span className="text-muted text-xs tracking-widest animate-pulse">// loading...</span>
+      ) : user ? (
+        // Logged-in state: handle + PROFILE + DISCONNECT
+        <div className="flex items-center gap-3">
+          <span className="text-muted text-sm font-mono">
+            {"// "}
+            <span className="text-primary">@{user.name || user.email?.split("@")[0]}</span>
+          </span>
+          <Button href="/profile" variant="outline" size="sm">
+            &gt; PROFILE
+          </Button>
+          <Button variant="secondary" size="sm" onClick={logout}>
+            &gt; DISCONNECT
+          </Button>
+        </div>
+      ) : (
+        // Logged-out state
         <Button href="/auth" variant="outline" size="sm">
           &gt; access_terminal
         </Button>
-      </header>
+      )}
+    </header>
+  );
+}
+
+export default function Home() {
+  const { user } = useAuth();
+
+  return (
+    <div className="flex flex-col flex-1 text-foreground">
+      {/* ── Top nav ─────────────────────────────────────────────── */}
+      <Navbar />
 
       {/* ── Hero ────────────────────────────────────────────────── */}
       <section className="scanlines px-6 sm:px-10 py-20 sm:py-28 text-center border-b border-panel-border">
@@ -122,9 +117,20 @@ export default function Home() {
           DevForge is the underground community for builders, breakers, and
           dreamers. Browse projects, trade snippets, and jack in.
         </p>
-        <Button href="/auth" className="mt-10">
-          Log in →
-        </Button>
+        {user ? (
+          <div className="mt-10 flex items-center justify-center gap-4">
+            <span className="text-accent font-mono text-sm neon-text">
+              ✓ connected as @{user.name || user.email?.split("@")[0]}
+            </span>
+            <Button href="/profile">
+              View profile →
+            </Button>
+          </div>
+        ) : (
+          <Button href="/auth" className="mt-10">
+            Log in →
+          </Button>
+        )}
       </section>
 
       {/* ── Projects ────────────────────────────────────────────── */}
@@ -138,16 +144,10 @@ export default function Home() {
               key={p.name}
               className="bg-panel border border-panel-border rounded-md p-5 hover:border-primary transition-colors group"
             >
-              <h3 className="text-primary font-bold">
-                {p.name}
-              </h3>
-              <p className="text-muted text-sm mt-2 min-h-[2.5rem]">
-                {p.blurb}
-              </p>
+              <h3 className="text-primary font-bold">{p.name}</h3>
+              <p className="text-muted text-sm mt-2 min-h-[2.5rem]">{p.blurb}</p>
               <div className="flex flex-wrap gap-2 mt-4">
-                {p.tags.map((t) => (
-                  <TagChip key={t}>{t}</TagChip>
-                ))}
+                {p.tags.map((t) => <TagChip key={t}>{t}</TagChip>)}
               </div>
               <div className="flex gap-5 mt-4 text-xs text-muted">
                 <span>★ {p.stars.toLocaleString()}</span>
@@ -165,17 +165,12 @@ export default function Home() {
         </h2>
         <div className="grid gap-5 lg:grid-cols-3">
           {snippets.map((s) => (
-            <div
-              key={s.title}
-              className="bg-panel border border-panel-border rounded-md overflow-hidden"
-            >
+            <div key={s.title} className="bg-panel border border-panel-border rounded-md overflow-hidden">
               <div className="flex items-center gap-2 px-4 py-2 border-b border-panel-border">
-                <span className="w-2 h-2 rounded-full bg-secondary" />
-                <span className="w-2 h-2 rounded-full bg-primary" />
+                <span className="w-2 h-2 rounded-full bg-red-500" />
+                <span className="w-2 h-2 rounded-full bg-yellow-400" />
                 <span className="w-2 h-2 rounded-full bg-accent" />
-                <span className="ml-2 text-xs text-muted">
-                  {s.title}
-                </span>
+                <span className="ml-2 text-xs text-muted">{s.title}</span>
               </div>
               <pre className="p-4 text-xs text-accent/90 overflow-x-auto">
                 <code>{s.code}</code>
@@ -191,16 +186,19 @@ export default function Home() {
           ## online_now
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {/* Show the logged-in user at top if they exist */}
+          {user && (
+            <li className="flex items-center gap-3 bg-primary/10 border border-primary rounded-md px-4 py-3">
+              <span className="pulse-dot w-2.5 h-2.5 rounded-full bg-accent" />
+              <span className="text-primary">@{user.name || user.email?.split("@")[0]}</span>
+              <span className="ml-auto text-[10px] uppercase tracking-widest text-accent">you</span>
+            </li>
+          )}
           {members.map((m) => (
-            <li
-              key={m.handle}
-              className="flex items-center gap-3 bg-panel border border-panel-border rounded-md px-4 py-3"
-            >
+            <li key={m.handle} className="flex items-center gap-3 bg-panel border border-panel-border rounded-md px-4 py-3">
               <span className="pulse-dot w-2.5 h-2.5 rounded-full bg-accent" />
               <span className="text-primary">@{m.handle}</span>
-              <span className="ml-auto text-[10px] uppercase tracking-widest text-muted">
-                {m.role}
-              </span>
+              <span className="ml-auto text-[10px] uppercase tracking-widest text-muted">{m.role}</span>
             </li>
           ))}
         </ul>

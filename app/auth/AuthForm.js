@@ -1,154 +1,110 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Field from "./Field";
 import Button from "../components/Button";
+import { useAuth } from "../context/AuthContext";
 
 export default function AuthForm() {
   const [mode, setMode] = useState("login");
-  const [errors, setErrors] = useState({ confirm: "", form: "" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
-  const confirmRef = useRef(null);
+  const [formError, setFormError] = useState("");
+  const [confirmError, setConfirmError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
+  const { login, signup } = useAuth();
   const isLogin = mode === "login";
 
-  async function sendLoginRequest() {
-    const formData = {
-      email,
-      password,
-    };
-
-    try {
-      const response = await fetch("http://localhost:5000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
-
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
-    }
-  }
-
-  async function handleLogin(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    // TODO: store the auth token, then redirect to "/".
+    setFormError("");
+    setConfirmError("");
 
-    sendLoginRequest();
-
-    // The values you need are already in state:
-    console.log("login submit", { email, password });
-  }
-
-  async function sendSignupRequest() {
-    const formData = {
-      name,
-      email,
-      password,
-    };
-
-    try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Signed up:", data);
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
-    }
-  }
-
-  async function handleSignup(e) {
-    e.preventDefault();
-    // TODO: validate the fields (e.g. password === confirm),
-    // call your signup API, then log the user in / redirect to "/".
-
-    if (password !== confirm) {
-      setErrors((prev) => ({ ...prev, confirm: "Passwords do not match" }));
-      confirmRef.current?.focus();
+    if (!isLogin && password !== confirm) {
+      setConfirmError("Passwords do not match");
       return;
     }
 
-    setErrors((prev) => ({ ...prev, confirm: "" }));
+    setSubmitting(true);
+    try {
+      if (isLogin) {
+        await login(email, password);
+      } else {
+        await signup(name, email, password);
+      }
+      // router.push("/") is handled inside context
+    } catch (err) {
+      setFormError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
-    // make the post request
-    sendSignupRequest();
-
-    // The values you need are already in state:
-    console.log("signup submit", { name, email, password, confirm });
+  function switchMode() {
+    setMode(isLogin ? "signup" : "login");
+    setFormError("");
+    setConfirmError("");
   }
 
   return (
-    <div className="w-full max-w-md neon-border bg-panel rounded-lg p-8">
+    <div className="w-full max-w-md neon-border bg-panel rounded-lg p-8 relative overflow-hidden">
+      {/* Scanlines overlay on the card */}
+      <div className="scanlines absolute inset-0 pointer-events-none rounded-lg" />
+
+      {/* Brand */}
       <Link
         href="/"
-        className="block text-center text-primary neon-text font-bold tracking-[0.3em] mb-1 cursor-pointer"
+        className="block text-center text-primary neon-text font-bold tracking-[0.3em] mb-1 glitch"
       >
         DEVFORGE
       </Link>
-
       <p className="text-center text-xs text-muted tracking-widest mb-8">
-        {"// access_terminal"}
+        {isLogin ? "// access_terminal" : "// new_operator_init"}
       </p>
 
-      <form
-        onSubmit={isLogin ? handleLogin : handleSignup}
-        className="flex flex-col gap-4"
-      >
+      {/* Mode toggle tabs */}
+      <div className="flex mb-6 border border-panel-border rounded-sm overflow-hidden">
+        {["login", "signup"].map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => { setMode(m); setFormError(""); setConfirmError(""); }}
+            className={`flex-1 py-2 text-xs uppercase tracking-widest font-bold transition-colors cursor-pointer
+              ${mode === m
+                ? "bg-primary text-background"
+                : "text-muted hover:text-primary"
+              }`}
+          >
+            {m === "login" ? "> login" : "> register"}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         {!isLogin && (
           <Field
             id="name"
-            label="name"
+            label="handle / name"
             type="text"
             value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setErrors((prev) => ({ ...prev, confirm: "" }));
-            }}
+            onChange={(e) => setName(e.target.value)}
             placeholder="n3on_rider"
+            disabled={submitting}
           />
         )}
 
         <Field
+          id="email"
           label="email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@grid.net"
+          disabled={submitting}
         />
 
         <Field
@@ -156,11 +112,9 @@ export default function AuthForm() {
           label="password"
           type="password"
           value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            setErrors((prev) => ({ ...prev, confirm: "" }));
-          }}
+          onChange={(e) => { setPassword(e.target.value); setConfirmError(""); }}
           placeholder="••••••••"
+          disabled={submitting}
         />
 
         {!isLogin && (
@@ -169,29 +123,37 @@ export default function AuthForm() {
             label="confirm password"
             type="password"
             value={confirm}
-            inputRef={confirmRef}
-            onChange={(e) => {
-              setConfirm(e.target.value);
-              setErrors((prev) => ({ ...prev, confirm: "" }));
-            }}
-            error={errors.confirm}
+            onChange={(e) => { setConfirm(e.target.value); setConfirmError(""); }}
             placeholder="••••••••"
+            error={confirmError}
+            disabled={submitting}
           />
         )}
 
-        {errors.form && (
-          <p
-            role="alert"
-            aria-live="polite"
-            className="text-xs text-red-400 tracking-widest"
-          >
-            {"// "}
-            {errors.form}
+        {/* Form-level error */}
+        {formError && (
+          <p role="alert" aria-live="polite" className="text-xs text-red-400 tracking-widest border border-red-500/30 bg-red-500/10 px-3 py-2 rounded-sm">
+            {"// error: "}{formError}
           </p>
         )}
 
-        <Button type="submit" variant="primary" className="mt-2 w-full">
-          {isLogin ? "Log in" : "Register"}
+        <Button
+          type="submit"
+          variant="primary"
+          className="mt-2 w-full relative"
+          disabled={submitting}
+        >
+          {submitting ? (
+            <span className="flex items-center gap-2">
+              <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+              </svg>
+              {isLogin ? "authenticating..." : "registering..."}
+            </span>
+          ) : (
+            isLogin ? "> connect" : "> initialize"
+          )}
         </Button>
       </form>
 
@@ -199,10 +161,7 @@ export default function AuthForm() {
         {isLogin ? "No account yet? " : "Already wired in? "}
         <button
           type="button"
-          onClick={() => {
-            setMode(isLogin ? "signup" : "login");
-            setErrors({ confirm: "" });
-          }}
+          onClick={switchMode}
           className="text-primary hover:text-primary-strong underline underline-offset-4 cursor-pointer"
         >
           {isLogin ? "Register" : "Log in"}
@@ -211,7 +170,7 @@ export default function AuthForm() {
 
       <Link
         href="/"
-        className="block text-center text-xs text-muted hover:text-primary mt-4 cursor-pointer"
+        className="block text-center text-xs text-muted hover:text-primary mt-4 cursor-pointer transition-colors"
       >
         ← back to home
       </Link>
