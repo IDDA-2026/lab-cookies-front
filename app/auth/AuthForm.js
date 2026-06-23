@@ -4,6 +4,8 @@ import { useState, useRef } from "react";
 import Link from "next/link";
 import Field from "./Field";
 import Button from "../components/Button";
+import { useRouter } from "next/navigation";
+import { useAuth } from "./AuthProvider";
 
 export default function AuthForm() {
   const [mode, setMode] = useState("login");
@@ -13,37 +15,16 @@ export default function AuthForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const confirmRef = useRef(null);
-
   const isLogin = mode === "login";
 
+  const router = useRouter();
+  const auth = useAuth();
+
   async function sendLoginRequest() {
-    const formData = {
-      email,
-      password,
-    };
-
     try {
-      const response = await fetch("http://localhost:5000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
-
+      await auth.login({ email, password });
       setErrors((prev) => ({ ...prev, form: "" }));
+      router.push("/");
     } catch (err) {
       console.error("Error:", err.message);
       setErrors((prev) => ({ ...prev, form: err.message }));
@@ -68,24 +49,9 @@ export default function AuthForm() {
     };
 
     try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Signed up:", data);
+      await auth.signup({ name, email, password });
       setErrors((prev) => ({ ...prev, form: "" }));
+      router.push("/");
     } catch (err) {
       console.error("Error:", err.message);
       setErrors((prev) => ({ ...prev, form: err.message }));
@@ -218,3 +184,4 @@ export default function AuthForm() {
     </div>
   );
 }
+
