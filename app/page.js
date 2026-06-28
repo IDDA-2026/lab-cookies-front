@@ -1,4 +1,5 @@
 import Button from "./components/Button";
+import SiteHeader from "./components/SiteHeader";
 
 // ── Placeholder content (static — no fetching) ─────────────────────────
 const projects = [
@@ -99,14 +100,7 @@ export default function Home() {
   return (
     <div className="flex flex-col flex-1 text-foreground">
       {/* ── Top nav ─────────────────────────────────────────────── */}
-      <header className="flex items-center justify-between px-6 sm:px-10 py-5 border-b border-panel-border">
-        <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
-          DEVFORGE
-        </span>
-        <Button href="/auth" variant="outline" size="sm">
-          &gt; access_terminal
-        </Button>
-      </header>
+      <SiteHeader />
 
       {/* ── Hero ────────────────────────────────────────────────── */}
       <section className="scanlines px-6 sm:px-10 py-20 sm:py-28 text-center border-b border-panel-border">

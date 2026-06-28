@@ -105,6 +105,34 @@ body {
   background-size: 56px 56px;
 }
 
+/* auth page atmosphere */
+.auth-shell {
+  position: relative;
+  isolation: isolate;
+}
+
+.auth-shell__glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 60% 50% at 50% 40%,
+      rgba(0, 240, 255, 0.08),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 40% 35% at 70% 60%,
+      rgba(255, 43, 214, 0.06),
+      transparent 70%
+    );
+}
+
+.auth-panel {
+  position: relative;
+  z-index: 1;
+  backdrop-filter: blur(8px);
+}
+
 /* ── Accessibility: drop decorative noise & motion on request ─────── */
 @media (prefers-reduced-motion: reduce) {
   .glitch,
