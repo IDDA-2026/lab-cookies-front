@@ -5,8 +5,8 @@ export default function Field({ id, label, error, inputRef, ...props }) {
     "bg-background border rounded-sm px-3 py-2 text-sm text-foreground placeholder:text-foreground/40 focus:outline-none focus:border-primary focus:shadow-[0_0_8px_rgba(0,240,255,0.4)] transition-shadow";
 
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-[10px] uppercase tracking-widest text-foreground/50">
+    <label className="flex flex-col gap-1.5">
+      <span className="text-[10px] uppercase tracking-widest text-muted">
         {label}
       </span>
       <input
@@ -16,7 +16,7 @@ export default function Field({ id, label, error, inputRef, ...props }) {
         aria-describedby={error ? `${id}-error` : undefined}
         {...props}
         required
-        className={`${baseClass} ${error ? "border-red-500" : "border-panel-border"}`}
+        className={`${baseClass} ${error ? "border-red-500 focus:border-red-500 focus:shadow-[0_0_8px_rgba(248,113,113,0.35)]" : "border-panel-border"}`}
       />
 
       {error && (
