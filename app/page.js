@@ -1,6 +1,9 @@
-import Button from "./components/Button";
+"use client";
 
-// ── Placeholder content (static — no fetching) ─────────────────────────
+import Button from "./components/Button";
+import { useAuth } from "./context/AuthContext";
+
+
 const projects = [
   {
     name: "neon-orm",
@@ -93,9 +96,9 @@ function TagChip({ children }) {
   );
 }
 
-
-
 export default function Home() {
+  const { user, isAuthenticated, logout } = useAuth();
+
   return (
     <div className="flex flex-col flex-1 text-foreground">
       {/* ── Top nav ─────────────────────────────────────────────── */}
@@ -103,9 +106,30 @@ export default function Home() {
         <span className="glitch neon-text text-primary text-xl font-bold tracking-[0.3em]">
           DEVFORGE
         </span>
-        <Button href="/auth" variant="outline" size="sm">
-          &gt; access_terminal
-        </Button>
+
+        <div className="flex items-center gap-4">
+          {isAuthenticated && user && (
+            <span className="text-xs text-muted tracking-widest">
+              👾 @{user.handle || user.name || "user"}
+            </span>
+          )}
+
+          {isAuthenticated ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                logout();
+              }}
+            >
+              &gt; logout
+            </Button>
+          ) : (
+            <Button href="/auth" variant="outline" size="sm">
+              &gt; access_terminal
+            </Button>
+          )}
+        </div>
       </header>
 
       {/* ── Hero ────────────────────────────────────────────────── */}
@@ -122,9 +146,16 @@ export default function Home() {
           DevForge is the underground community for builders, breakers, and
           dreamers. Browse projects, trade snippets, and jack in.
         </p>
-        <Button href="/auth" className="mt-10">
-          Log in →
-        </Button>
+        {!isAuthenticated && (
+          <Button href="/auth" className="mt-10">
+            Log in →
+          </Button>
+        )}
+        {isAuthenticated && (
+          <p className="mt-10 text-sm text-primary neon-text tracking-widest">
+            ✅ You are logged in as <span className="font-bold">@{user?.handle || user?.name}</span>
+          </p>
+        )}
       </section>
 
       {/* ── Projects ────────────────────────────────────────────── */}
@@ -138,12 +169,8 @@ export default function Home() {
               key={p.name}
               className="bg-panel border border-panel-border rounded-md p-5 hover:border-primary transition-colors group"
             >
-              <h3 className="text-primary font-bold">
-                {p.name}
-              </h3>
-              <p className="text-muted text-sm mt-2 min-h-[2.5rem]">
-                {p.blurb}
-              </p>
+              <h3 className="text-primary font-bold">{p.name}</h3>
+              <p className="text-muted text-sm mt-2 min-h-[2.5rem]">{p.blurb}</p>
               <div className="flex flex-wrap gap-2 mt-4">
                 {p.tags.map((t) => (
                   <TagChip key={t}>{t}</TagChip>
@@ -173,9 +200,7 @@ export default function Home() {
                 <span className="w-2 h-2 rounded-full bg-secondary" />
                 <span className="w-2 h-2 rounded-full bg-primary" />
                 <span className="w-2 h-2 rounded-full bg-accent" />
-                <span className="ml-2 text-xs text-muted">
-                  {s.title}
-                </span>
+                <span className="ml-2 text-xs text-muted">{s.title}</span>
               </div>
               <pre className="p-4 text-xs text-accent/90 overflow-x-auto">
                 <code>{s.code}</code>

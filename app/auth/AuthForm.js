@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Field from "./Field";
 import Button from "../components/Button";
+import { useAuth } from "../context/AuthContext";
 
 export default function AuthForm() {
   const [mode, setMode] = useState("login");
@@ -13,89 +15,30 @@ export default function AuthForm() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const confirmRef = useRef(null);
+  const router = useRouter();
+
+  const { login, signup, loading } = useAuth();
 
   const isLogin = mode === "login";
 
-  async function sendLoginRequest() {
-    const formData = {
-      email,
-      password,
-    };
-
-    try {
-      const response = await fetch("http://localhost:5000/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Logged in:", data);
-      // I need data.token
-      localStorage.setItem("token", data.token);
-
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
-    }
-  }
-
   async function handleLogin(e) {
     e.preventDefault();
-    // TODO: store the auth token, then redirect to "/".
 
-    sendLoginRequest();
+    setErrors((prev) => ({ ...prev, form: "" }));
 
-    // The values you need are already in state:
-    console.log("login submit", { email, password });
-  }
+    const result = await login(email, password);
 
-  async function sendSignupRequest() {
-    const formData = {
-      name,
-      email,
-      password,
-    };
-
-    try {
-      const response = await fetch("http://localhost:5000/auth/signup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const jsonResponse = await response.json();
-        console.log("RESPONSE.MESSAGE:", jsonResponse.message);
-
-        throw new Error(jsonResponse.message);
-      }
-
-      const data = await response.json();
-      console.log("Signed up:", data);
-      setErrors((prev) => ({ ...prev, form: "" }));
-    } catch (err) {
-      console.error("Error:", err.message);
-      setErrors((prev) => ({ ...prev, form: err.message }));
+    if (!result.success) {
+      setErrors((prev) => ({ ...prev, form: result.error }));
+      return;
     }
+
+    
+    router.push("/");
   }
 
   async function handleSignup(e) {
     e.preventDefault();
-    // TODO: validate the fields (e.g. password === confirm),
-    // call your signup API, then log the user in / redirect to "/".
 
     if (password !== confirm) {
       setErrors((prev) => ({ ...prev, confirm: "Passwords do not match" }));
@@ -103,17 +46,21 @@ export default function AuthForm() {
       return;
     }
 
-    setErrors((prev) => ({ ...prev, confirm: "" }));
+    setErrors((prev) => ({ ...prev, confirm: "", form: "" }));
 
-    // make the post request
-    sendSignupRequest();
+    const result = await signup(name, email, password);
 
-    // The values you need are already in state:
-    console.log("signup submit", { name, email, password, confirm });
+    if (!result.success) {
+      setErrors((prev) => ({ ...prev, form: result.error }));
+      return;
+    }
+
+   
+    router.push("/");
   }
 
   return (
-    <div className="w-full max-w-md neon-border bg-panel rounded-lg p-8">
+    <div className="w-full max-w-md neon-border bg-panel rounded-lg p-8 shadow-2xl shadow-primary/5">
       <Link
         href="/"
         className="block text-center text-primary neon-text font-bold tracking-[0.3em] mb-1 cursor-pointer"
@@ -137,17 +84,21 @@ export default function AuthForm() {
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              setErrors((prev) => ({ ...prev, confirm: "" }));
+              setErrors((prev) => ({ ...prev, form: "" }));
             }}
             placeholder="n3on_rider"
           />
         )}
 
         <Field
+          id="email"
           label="email"
           type="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErrors((prev) => ({ ...prev, form: "" }));
+          }}
           placeholder="you@grid.net"
         />
 
@@ -158,7 +109,7 @@ export default function AuthForm() {
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
-            setErrors((prev) => ({ ...prev, confirm: "" }));
+            setErrors((prev) => ({ ...prev, confirm: "", form: "" }));
           }}
           placeholder="••••••••"
         />
@@ -172,7 +123,7 @@ export default function AuthForm() {
             inputRef={confirmRef}
             onChange={(e) => {
               setConfirm(e.target.value);
-              setErrors((prev) => ({ ...prev, confirm: "" }));
+              setErrors((prev) => ({ ...prev, confirm: "", form: "" }));
             }}
             error={errors.confirm}
             placeholder="••••••••"
@@ -190,8 +141,13 @@ export default function AuthForm() {
           </p>
         )}
 
-        <Button type="submit" variant="primary" className="mt-2 w-full">
-          {isLogin ? "Log in" : "Register"}
+        <Button
+          type="submit"
+          variant="primary"
+          className="mt-2 w-full"
+          disabled={loading}
+        >
+          {loading ? "..." : isLogin ? "Log in" : "Register"}
         </Button>
       </form>
 
@@ -201,7 +157,11 @@ export default function AuthForm() {
           type="button"
           onClick={() => {
             setMode(isLogin ? "signup" : "login");
-            setErrors({ confirm: "" });
+            setErrors({ confirm: "", form: "" });
+            setName("");
+            setEmail("");
+            setPassword("");
+            setConfirm("");
           }}
           className="text-primary hover:text-primary-strong underline underline-offset-4 cursor-pointer"
         >
@@ -213,7 +173,7 @@ export default function AuthForm() {
         href="/"
         className="block text-center text-xs text-muted hover:text-primary mt-4 cursor-pointer"
       >
-        ← back to home
+      
       </Link>
     </div>
   );
